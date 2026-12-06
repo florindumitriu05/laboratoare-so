@@ -1,7 +1,7 @@
 #include "ResourceMonitor.h"
 
-#include <iostream>
 #include <cassert>
+#include <cstdio>
 
 lab7::COLOR lab7::ResourceMonitor::opposite_color(COLOR c) {
   return c == WHITE ? BLACK : WHITE;
@@ -16,7 +16,7 @@ bool lab7::ResourceMonitor::can_enter(COLOR c) const {
   if (waiting[opp] == 0)
     return true;
 
-  return turn == c && batch_count < MAX_BATCH;
+  return turn == c && entry_count < MAX_BATCH;
 }
 
 void lab7::ResourceMonitor::acquire(COLOR c, int id) {
@@ -31,7 +31,7 @@ void lab7::ResourceMonitor::acquire(COLOR c, int id) {
   active[c]++;
 
   if (turn == c)
-    ++batch_count;
+    ++entry_count;
 
   assert(active[WHITE] == 0 || active[BLACK] == 0);
 
@@ -50,7 +50,7 @@ void lab7::ResourceMonitor::release(COLOR c, int id) {
 
   if (active[c] == 0) {
     COLOR opp = opposite_color(c);
-    batch_count = 0;
+    entry_count = 0;
 
     if (waiting[opp] > 0) {
       turn = opp;

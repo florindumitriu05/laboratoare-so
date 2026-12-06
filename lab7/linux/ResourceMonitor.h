@@ -11,7 +11,7 @@ namespace lab7 {
   class ResourceMonitor {
     static constexpr int MAX_BATCH = 4;
 
-    int batch_count = 0;
+    int entry_count = 0;
     int active[2] = {0,0};
     int waiting[2] = {0,0};
     COLOR turn = WHITE;

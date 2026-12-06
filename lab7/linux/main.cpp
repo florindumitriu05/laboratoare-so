@@ -1,5 +1,3 @@
-#include <array>
-
 #include "ResourceMonitor.h"
 #include "Worker.h"
 
@@ -9,7 +7,7 @@ int main() {
   constexpr int total_threads = nr_black_threads+nr_white_threads;
 
   lab7::ResourceMonitor resource_monitor{};
-  std::array<pthread_t, total_threads> threads{};
+  pthread_t threads[total_threads];
 
   int idx = 0;
   for (int i = 0; i < nr_white_threads; i++) {
