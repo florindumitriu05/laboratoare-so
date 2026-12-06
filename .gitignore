@@ -1,3 +1,6 @@
 *.pdf
 *.exe
 *.out
+/lab7/windows/.vs/windows.slnx
+/lab7/windows/windows/x64/Debug
+/lab7/windows/x64/Debug
