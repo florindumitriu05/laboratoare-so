@@ -30,11 +30,12 @@ public:
   void exit(const Car* car);
 
 private:
-  std::list<std::unique_ptr<Waiter>> queue;
+  std::list<std::shared_ptr<Waiter>> queue;
   sem_t sem_lock{};
   int current_weight = 0;
   Direction current_direction = Direction::N;
 
   bool can_enter(const Car* car) const;
+  void wakeup_cars();
   void log_event(const Car* car, const std::string& event_name) const;
 };
