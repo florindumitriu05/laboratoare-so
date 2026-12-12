@@ -22,7 +22,7 @@ void Car::run() {
   monitor->enter(this);
 
   // traverseaza
-  std::this_thread::sleep_for(std::chrono::microseconds(100));
+  std::this_thread::sleep_for(std::chrono::microseconds(cross_time_us));
 
   monitor->exit(this);
 }

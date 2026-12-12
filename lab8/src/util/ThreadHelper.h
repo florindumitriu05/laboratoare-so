@@ -18,7 +18,7 @@ private:
   pthread_t thread{};
   static void* thread_helper(void* args);
 #elif defined(_WIN32)
-	HANDLE thread;
+	HANDLE thread{};
 	static DWORD WINAPI thread_helper(LPVOID args);
 #endif
 };

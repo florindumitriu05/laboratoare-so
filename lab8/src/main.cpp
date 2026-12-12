@@ -1,6 +1,4 @@
-#include <iostream>
-#include <vector>
-
+#include <memory>
 #include "BridgeMonitor.h"
 #include "Car.h"
 

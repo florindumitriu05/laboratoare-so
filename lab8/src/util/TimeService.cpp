@@ -6,12 +6,9 @@ TimeService::TimeService()
 
 }
 
-TimeService* TimeService::instance = nullptr;
-
 TimeService *TimeService::get_instance() {
-  if (instance == nullptr) {
-    instance = new TimeService();
-  }
+  static auto* instance = new TimeService();
+
   return instance;
 }
 

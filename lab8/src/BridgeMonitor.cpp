@@ -13,25 +13,10 @@ bool BridgeMonitor::can_enter(const Car *car) const {
   return true;
 }
 
-void BridgeMonitor::wakeup_cars() {
-  for (auto it = queue.begin(); it != queue.end();) {
-    auto waiter = *it;
-    if (can_enter(waiter->car)) {
-      current_weight += waiter->car->weight;
-      current_direction = waiter->car->direction;
-
-      ReleaseSemaphore(waiter->gate, 1, nullptr);
-      it = queue.erase(it);
-    } else {
-      ++it;
-    }
-  }
-}
-
 void BridgeMonitor::log_event(const Car *car, const std::string& event_name) const {
   auto timestamp_us = TimeService::get_instance()->getTimestamp();
-  printf("%-4ld %d %s %d %-4s %-5s %d\n",
-    timestamp_us.count(),
+  printf("%-4lld %d %s %d %-4s %-5s %d\n",
+    static_cast<long long>(timestamp_us.count()),
     car->id,
     to_string(car->direction),
     car->weight,
@@ -59,6 +44,22 @@ BridgeMonitor::~BridgeMonitor() {
   sem_destroy(&sem_lock);
 }
 
+void BridgeMonitor::wakeup_cars() {
+  for (auto it = queue.begin(); it != queue.end();) {
+    auto waiter = *it;
+    if (can_enter(waiter->car)) {
+      current_weight += waiter->car->weight;
+      current_direction = waiter->car->direction;
+
+      sem_post(&waiter->gate);
+      it = queue.erase(it);
+    } else {
+      ++it;
+    }
+  }
+}
+
+
 void BridgeMonitor::enter(const Car *car) {
   sem_wait(&sem_lock);
 
@@ -78,7 +79,10 @@ void BridgeMonitor::enter(const Car *car) {
   sem_post(&sem_lock);
 
   sem_wait(&waiter->gate);
+
+  sem_wait(&sem_lock);
   log_event(car, "ENTER");
+  sem_post(&sem_lock);
 }
 
 void BridgeMonitor::exit(const Car *car) {
@@ -92,6 +96,21 @@ void BridgeMonitor::exit(const Car *car) {
 }
 
 #elif defined(_WIN32)
+void BridgeMonitor::wakeup_cars() {
+  for (auto it = queue.begin(); it != queue.end();) {
+    auto waiter = *it;
+    if (can_enter(waiter->car)) {
+      current_weight += waiter->car->weight;
+      current_direction = waiter->car->direction;
+
+      ReleaseSemaphore(waiter->gate, 1, nullptr);
+      it = queue.erase(it);
+    } else {
+      ++it;
+    }
+  }
+}
+
 Waiter::Waiter(const Car *car):car(car) {
     gate = CreateSemaphore(nullptr, 0, 1, nullptr);
 }
@@ -103,7 +122,7 @@ Waiter::~Waiter() {
 BridgeMonitor::BridgeMonitor(int w, int k, int p): W(w),
                                                    K(k),
                                                    P(p) {
-    sem_lock = CreateSemaphore(nullptr, 1, 0, nullptr);
+    sem_lock = CreateSemaphore(nullptr, 1, 1, nullptr);
 }
 
 BridgeMonitor::~BridgeMonitor() {
@@ -129,7 +148,9 @@ void BridgeMonitor::enter(const Car *car) {
   ReleaseSemaphore(sem_lock, 1, nullptr);
 
   WaitForSingleObject(waiter->gate, INFINITE);
+  WaitForSingleObject(sem_lock, INFINITE);
   log_event(car, "ENTER");
+  ReleaseSemaphore(sem_lock, 1, nullptr);
 }
 
 void BridgeMonitor::exit(const Car *car) {
