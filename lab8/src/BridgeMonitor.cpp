@@ -1,0 +1,84 @@
+//
+// Created by alex on 12/12/2026.
+//
+
+#include "BridgeMonitor.h"
+
+#include "Car.h"
+#include "util/TimeService.h"
+
+bool BridgeMonitor::can_enter(const Car *car) const {
+  if (current_weight+car->weight > W)
+    return false;
+
+  if (current_weight > 0 && current_direction != car->direction)
+    return false;
+
+  return true;
+}
+
+void BridgeMonitor::log_event(const Car *car, const std::string& event_name) const {
+  auto timestamp_us = TimeService::get_instance()->getTimestamp();
+  printf("%ld\t%d\t%s\t%d\t%s\t%s\t%d\n",
+    timestamp_us.count(),
+    car->id,
+    to_string(car->direction),
+    car->weight,
+    (car->is_ambulance ? "AMB" : "NORM"),
+    event_name.c_str(),
+    current_weight);
+}
+
+Waiter::Waiter(const Car *car):car(car) {
+  sem_init(&gate, 0, 1);
+}
+
+Waiter::~Waiter() {
+  sem_destroy(&gate);
+}
+
+BridgeMonitor::BridgeMonitor(int w, int k, int p): W(w),
+                                                   K(k),
+                                                   P(p) {
+  sem_init(&sem_lock, 0, 1);
+}
+
+BridgeMonitor::~BridgeMonitor() {
+  sem_destroy(&sem_lock);
+}
+
+void BridgeMonitor::enter(const Car *car) {
+  sem_wait(&sem_lock);
+
+  log_event(car, "REQ");
+
+  if (can_enter(car)) {
+    current_weight += car->weight;
+    current_direction = car->direction;
+    log_event(car, "ENTER");
+    sem_post(&sem_lock);
+    return;
+  }
+
+  auto waiter = std::make_unique<Waiter>(car);
+  sem_t* gate = &waiter->gate;
+  queue.push_back(std::move(waiter));
+
+  sem_post(&sem_lock);
+
+  sem_wait(gate);
+  current_weight += car->weight;
+  current_direction = car->direction;
+  log_event(car, "ENTER");
+  sem_post(gate);
+}
+
+void BridgeMonitor::exit(const Car *car) {
+  sem_wait(&sem_lock);
+
+  current_weight -= car->weight;
+
+  log_event(car, "EXIT");
+
+  sem_post(&sem_lock);
+}
