@@ -19,5 +19,5 @@ private:
   TimeService();
   static TimeService* instance;
 
-  const std::chrono::time_point<std::chrono::system_clock> start_time;
+  const std::chrono::time_point<std::chrono::steady_clock> start_time;
 };
