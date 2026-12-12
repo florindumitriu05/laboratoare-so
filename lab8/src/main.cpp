@@ -9,7 +9,7 @@ int main() {
   const int n = 50;
 
   int idx = 0;
-  std::unique_ptr<Car> cars[n] = {
+  std::unique_ptr<ThreadHelper> cars[n] = {
     std::make_unique<Car>(monitor, idx++, Direction::N, 1, false, 200),
     std::make_unique<Car>(monitor, idx++, Direction::N, 1),
     std::make_unique<Car>(monitor, idx++, Direction::N, 1),

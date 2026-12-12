@@ -3,15 +3,14 @@
 //
 
 #pragma once
-#include <chrono>
 #include <cstdint>
-#include <bits/pthreadtypes.h>
 
 #include "Direction.h"
+#include "util/ThreadHelper.h"
 
 class BridgeMonitor;
 
-class Car {
+class Car : public ThreadHelper {
 public:
   const int id;
   const Direction direction;
@@ -19,14 +18,10 @@ public:
   const bool is_ambulance;
   const int cross_time_us;
 
-  void start();
-  void join();
-
   Car(BridgeMonitor *monitor, int id, Direction direction, uint8_t weight, bool is_ambulance = false, int cross_time_us = 15);
 
+protected:
+  void run() override;
 private:
-  pthread_t thread{};
-  static void* thread_helper(void* args);
-  void run();
   BridgeMonitor* const monitor;
 };

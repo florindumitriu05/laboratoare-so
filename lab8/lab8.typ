@@ -15,17 +15,12 @@
 
 #link("https://github.com/florindumitriu05/laboratoare-so/tree/main/lab7")
 
-= Logica
+= O primă versiune, fără protecție la înfometare
+- exemplu în care o mașină așteaptă din cauza mașinilor din sens opus
+  #raw(read("assets/main_caz_1a.cpp"), lang: "cpp", block: true)
+  #raw(read("assets/rulare_caz_1a.txt"))
 
+- exemplu în care o mașină grea este depășită în mod repetat de mașini ușoare din același sens.
 
-= Linux
-#image("images/linux-run.png")
-Am folosit:
-- `pthread_create` si `pthread_join` pentru a crea si astepta fire de executie
-- `pthread_mutex_t` si `pthread_cond_t` pentru a organiza accesarea resursei comune
-
-= Windows
-#image("images/windows-run.png")
-Am folosit:
-- `CreateThread`, `WaitForMultipleObjects` si `CloseHandle` pentru a crea, astepta si opri firele de executie
-- `CRITICAL_SECTION` si `CONDITION_VARIABLE` pentru a organiza accesarea resursei comune
+  #raw(read("assets/main_caz_1b.cpp"), lang: "cpp", block: true)
+  #raw(read("assets/rulare_caz_1b.txt"))
