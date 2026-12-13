@@ -28,7 +28,7 @@ struct Waiter {
 
 void BridgeMonitor::log_event(const Car *car, const std::string& event_name) const {
   auto timestamp_us = TimeService::get_instance()->getTimestamp();
-  printf("%-4lld %-2d %s %d %-4s %-5s %d\n",
+  printf("%lld %d %s %d %s %s %d\n",
     static_cast<long long>(timestamp_us.count()),
     car->id,
     to_string(car->direction),
