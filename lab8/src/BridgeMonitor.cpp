@@ -3,29 +3,31 @@
 #include "Car.h"
 #include "util/TimeService.h"
 
-bool BridgeMonitor::can_enter(const Car *car) const {
-  if (current_weight+car->weight > W)
-    return false;
-
-  if (current_weight > 0 && current_direction != car->direction)
-    return false;
-
-  return true;
-}
-
 void BridgeMonitor::log_event(const Car *car, const std::string& event_name) const {
   auto timestamp_us = TimeService::get_instance()->getTimestamp();
-  printf("%-4lld %d %s %d %-4s %-5s %d\n",
+  printf("%-4lld %-2d %s %d %-4s %-5s %d\n",
     static_cast<long long>(timestamp_us.count()),
     car->id,
     to_string(car->direction),
     car->weight,
-    (car->is_ambulance ? "AMB" : "NORM"),
+    "NORM",
     event_name.c_str(),
     current_weight);
+  //printf("waiting: %dS, %dN\n", waiting[0], waiting[1]);
 }
 
 #if defined(__linux__)
+struct Waiter {
+  sem_t gate{};
+  const Car* car;
+  int overtakes=0;  // overtakes from the same direction
+  int opp_turns=0; // cars from the opposite direction that passed before this
+
+  Waiter(const Car* car);
+  ~Waiter();
+};
+
+
 Waiter::Waiter(const Car *car):car(car) {
   sem_init(&gate, 0, 0);
 }
@@ -33,6 +35,56 @@ Waiter::Waiter(const Car *car):car(car) {
 Waiter::~Waiter() {
   sem_destroy(&gate);
 }
+
+bool BridgeMonitor::can_enter(const Car *car) const {
+  // Regula a)
+  if (current_weight > 0 && current_direction != car->direction)
+    return false;
+
+  // Regula b)
+  if (current_weight + car->weight > W)
+    return false;
+
+  for (auto w : queue) {
+    if (w->car == car) {
+      break;
+    }
+
+    // Regula f) Din momentul în care o mașină cere accesul, pot intra înaintea ei cel mult K mașini din sens opus.
+    if (w->opp_turns >= K && w->car->direction != car->direction)
+      return false;
+
+    // Regula g) Din momentul în care o mașină cere accesul, pot intra înaintea ei cel mult P mașini din același sens care au cerut accesul după ea.
+    if (w->overtakes >= P && w->car->direction == car->direction)
+      return false;
+  }
+
+  return true;
+}
+
+void BridgeMonitor::admit(const Car *car) {
+  current_weight += car->weight;
+  current_direction = car->direction;
+
+  bool ahead_of_current_car = true;
+  for (auto w : queue) {
+    if (w->car == car) {
+      ahead_of_current_car = false;
+      continue;
+    }
+
+    // Regula f)
+    if (w->car->direction != car->direction)
+      w->opp_turns++;
+
+    // Regula g)
+    if (ahead_of_current_car && w->car->direction == car->direction)
+      w->overtakes++;
+  }
+
+  log_event(car, "ENTER");
+}
+
 
 BridgeMonitor::BridgeMonitor(int w, int k, int p): W(w),
                                                    K(k),
@@ -48,9 +100,7 @@ void BridgeMonitor::wakeup_cars() {
   for (auto it = queue.begin(); it != queue.end();) {
     auto waiter = *it;
     if (can_enter(waiter->car)) {
-      current_weight += waiter->car->weight;
-      current_direction = waiter->car->direction;
-
+      admit(waiter->car);
       sem_post(&waiter->gate);
       it = queue.erase(it);
     } else {
@@ -59,16 +109,14 @@ void BridgeMonitor::wakeup_cars() {
   }
 }
 
-
-void BridgeMonitor::enter(const Car *car) {
+void BridgeMonitor::acquire(const Car *car) {
   sem_wait(&sem_lock);
 
   log_event(car, "REQ");
 
   if (can_enter(car)) {
-    current_weight += car->weight;
-    current_direction = car->direction;
-    log_event(car, "ENTER");
+    // Regula e)
+    admit(car);
     sem_post(&sem_lock);
     return;
   }
@@ -79,16 +127,13 @@ void BridgeMonitor::enter(const Car *car) {
   sem_post(&sem_lock);
 
   sem_wait(&waiter->gate);
-
-  sem_wait(&sem_lock);
-  log_event(car, "ENTER");
-  sem_post(&sem_lock);
 }
 
-void BridgeMonitor::exit(const Car *car) {
+void BridgeMonitor::release(const Car *car) {
   sem_wait(&sem_lock);
 
   current_weight -= car->weight;
+
   log_event(car, "EXIT");
   wakeup_cars();
 

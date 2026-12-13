@@ -1,13 +1,13 @@
-//
-// Created by alex on 12/12/2026.
-//
-
 #pragma once
 
 enum class Direction {
   S = 0,
   N = 1
 };
+
+inline Direction opposite_direction(const Direction& d) {
+  return d == Direction::S ? Direction::N : Direction::S;
+}
 
 inline const char *to_string(Direction e) {
   switch (e) {

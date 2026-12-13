@@ -5,17 +5,10 @@
 #include <memory>
 
 class Car;
+struct Waiter;
 
 #if defined(__linux__)
 #include <semaphore.h>
-
-struct Waiter {
-  const Car* car;
-  sem_t gate{};
-
-  Waiter(const Car* car);
-  ~Waiter();
-};
 
 class BridgeMonitor {
 public:
@@ -23,17 +16,18 @@ public:
   const int K; // numarul maxim de masini din sens opus care pot intra inaintea unei masini care asteapta
   const int P; // numarul maxim de masini din acelasi sens, venite dupa ea, care pot intra inaintea unei masini care asteapta
 
+  void acquire(const Car* car);
+  void release(const Car* car);
+
   BridgeMonitor(int w, int k, int p);
   ~BridgeMonitor();
-  void enter(const Car* car);
-  void exit(const Car* car);
-
 private:
   std::list<std::shared_ptr<Waiter>> queue;
   sem_t sem_lock{};
   int current_weight = 0;
   Direction current_direction = Direction::N;
 
+  void admit(const Car *car);
   bool can_enter(const Car* car) const;
   void wakeup_cars();
   void log_event(const Car* car, const std::string& event_name) const;
